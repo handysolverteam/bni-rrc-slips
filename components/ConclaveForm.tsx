@@ -63,9 +63,10 @@ export default function ConclaveForm({
   const pairedIds = useMemo(() => new Set(created.flatMap((p) => [p.a, p.b])), [created]);
   const pending = available; // not in any created pair
 
-  // A member picked in one box is not offered in the other; both always exclude paired members.
-  const optionsA = available.filter((m) => m.id !== selB);
-  const optionsB = available.filter((m) => m.id !== selA);
+  // A member picked in one box is not offered in the other; both always exclude paired members,
+  // and a member for whom no valid pair is possible with the selected member is removed from the list.
+  const optionsA = available.filter((m) => m.id !== selB && (selB === "" || canCreatePair(m.id, selB, metSet, created).ok));
+  const optionsB = available.filter((m) => m.id !== selA && (selA === "" || canCreatePair(selA, m.id, metSet, created).ok));
 
   // Rule 1 preview for the currently selected pair.
   const alreadyMet = selA !== "" && selB !== "" && selA !== selB && canCreatePair(selA, selB, metSet, created).ok === false;
