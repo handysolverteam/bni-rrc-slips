@@ -13,7 +13,7 @@ import { firebaseAuth, signOutFirebase } from "@/lib/firebase/client";
 import { getSsoHubUrl, getSsoPartnerUrls, SSO_ATTEMPTED_KEY, clearSsoAttempted } from "@/lib/sso-partners";
 import { isSafeInternalPath, isSafeSsoReturnUrl } from "@/lib/sso-guard";
 
-const PUBLIC_PATHS = ["/login"];
+const PUBLIC_PATHS = ["/login", "/121-conclave"];
 
 /** The last bootstrap result, kept for the browser session so a page load paints the
  *  shell at once and re-checks in the background (instead of waiting on 3-4 requests). */
