@@ -171,7 +171,7 @@ for (const [name, needle] of [
 ]) check(name, css.includes(needle), needle);
 
 // 10) every table source sits inside a table-scroll wrapper
-for (const f of ["../components/SlipsTable.tsx", "../components/ImportPage.tsx", "../app/palms/page.tsx"]) {
+for (const f of ["../components/SlipsTable.tsx", "../components/ImportPage.tsx", "../components/PalmsAsync.tsx"]) {
   const src = read(f);
   const tags = [...src.matchAll(/<table[\s>]/g)].map((m) => m.index);
   const ok = tags.length > 0 && tags.every((i) => src.lastIndexOf("table-scroll", i) !== -1);
