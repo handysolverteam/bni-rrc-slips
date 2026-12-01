@@ -1686,3 +1686,11 @@ button.copy-btn.done, button.copy-btn.done:hover:not(:disabled) { background: va
 .email-share-row { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; padding: 6px 8px; cursor: pointer; align-items: center; }
 .email-share-row .muted { grid-column: 2; font-size: 12px; }
 .email-share-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+
+
+/* 121 Conclave pairing form */
+.conclave .conclave-fields { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+.conclave .conclave-field { display: flex; flex-direction: column; gap: 6px; flex: 1 1 240px; min-width: 200px; }
+.conclave .conclave-field select { width: 100%; }
+.conclave .conclave-form > button { margin-top: 14px; }
+.conclave .conclave-error, .conclave-ok { margin-top: 12px; }
