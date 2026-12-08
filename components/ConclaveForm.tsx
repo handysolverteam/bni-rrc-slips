@@ -269,29 +269,32 @@ export default function ConclaveForm({
       <section className="card conclave-card">
         <header className="conclave-card-head">
           <h2>
-            <span className="conclave-step">3</span> Members pending <span className="count-badge">{pending.length}</span>
+            <span className="conclave-step">3</span> Members not paired yet <span className="count-badge">{pending.length}</span>
           </h2>
           <input
             type="search"
             className="conclave-find"
             placeholder="Find a member…"
-            aria-label="Find a pending member"
+            aria-label="Find an unpaired member"
             value={find}
             onChange={(e) => setFind(e.target.value)}
           />
         </header>
-        <p className="muted conclave-hint">Members not in a pair yet, with the 121s they already did since {dayLabel(since)}.</p>
+        <p className="muted conclave-hint">
+          Everyone who is not in a pair above yet. The right column shows who each member has <b>already met</b> since {dayLabel(since)} — pick a
+          new partner from outside that list.
+        </p>
         {pending.length === 0 ? (
-          <p className="muted">No pending members — everyone is paired.</p>
+          <p className="muted">Everyone is paired.</p>
         ) : shownPending.length === 0 ? (
-          <p className="muted">No pending member matches “{find}”.</p>
+          <p className="muted">No unpaired member matches “{find}”.</p>
         ) : (
           <div className="table-scroll conclave-table">
             <table className="grid">
               <thead>
                 <tr>
                   <th>Member</th>
-                  <th>121s already done in the window</th>
+                  <th>Already met since {dayLabel(since)}</th>
                 </tr>
               </thead>
               <tbody>
