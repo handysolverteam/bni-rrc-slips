@@ -1701,7 +1701,6 @@ button.copy-btn.done, button.copy-btn.done:hover:not(:disabled) { background: va
 .conclave-card { padding: 20px 22px; }
 .conclave-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
 .conclave-card-head h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 10px; }
-.conclave-step { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; font-weight: 800; }
 .conclave-hint { margin: 8px 0 0; font-size: 13.5px; }
 .conclave-fields { display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 14px; align-items: end; margin-top: 18px; }
 .conclave-field { display: flex; flex-direction: column; gap: 14px; min-width: 0; }

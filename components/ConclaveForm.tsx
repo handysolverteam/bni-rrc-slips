@@ -133,7 +133,7 @@ export default function ConclaveForm({
       <section className="card conclave-card">
         <header className="conclave-card-head">
           <h2>
-            <span className="conclave-step">1</span> Create a pair
+            Create a pair
           </h2>
         </header>
         <p className="muted conclave-hint">
@@ -193,7 +193,7 @@ export default function ConclaveForm({
       <section className="card conclave-card">
         <header className="conclave-card-head">
           <h2>
-            <span className="conclave-step">2</span> Aligned 121s <span className="count-badge">{created.length}</span>
+            Aligned 121s <span className="count-badge">{created.length}</span>
           </h2>
           {created.length > 0 ? (
             <span className="share-actions">
@@ -269,7 +269,7 @@ export default function ConclaveForm({
       <section className="card conclave-card">
         <header className="conclave-card-head">
           <h2>
-            <span className="conclave-step">3</span> Members not paired yet <span className="count-badge">{pending.length}</span>
+            Members not paired yet <span className="count-badge">{pending.length}</span>
           </h2>
           <input
             type="search"
