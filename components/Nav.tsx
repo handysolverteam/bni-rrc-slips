@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import ThemeToggle from "@/components/ThemeToggle";
 
 /** `path` = route used for the active-pill match when `href` carries a query. */
-type NavLeaf = { href: string; label: string; exact?: boolean; path?: string };
+type NavLeaf = { href: string; label: string; exact?: boolean; path?: string; newTab?: boolean };
 type NavGroup = { label: string; children: NavLeaf[] };
 type NavItem = NavLeaf | NavGroup;
 
@@ -37,7 +37,7 @@ const links: NavItem[] = [
   { href: "/palms", label: "Attendance", exact: false },
   { href: "/top3", label: "Top 3", exact: false },
   { href: "/visitor-rank", label: "Visitor Rank", exact: false },
-  { href: "/121-conclave", label: "121 Conclave", exact: false },
+  { href: "/121-conclave", label: "121 Conclave", exact: false, newTab: true },
   // Traffic Lights is hidden from the top bar for now; the page still opens at /traffic-lights.
   // { href: "/traffic-lights", label: "Traffic Lights", exact: false },
   { href: "/chat", label: "Chat", exact: false },
@@ -156,7 +156,12 @@ export default function Nav() {
   const leafLink = (l: NavLeaf) => {
     const active = l.exact ? pathname === l.href : pathname.startsWith(l.path ?? l.href);
     return (
-      <Link key={l.href} href={l.href} className={active ? "active" : undefined}>
+      <Link
+        key={l.href}
+        href={l.href}
+        className={active ? "active" : undefined}
+        {...(l.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      >
         {l.label}
       </Link>
     );
@@ -201,6 +206,7 @@ export default function Nav() {
           href={l.href}
           className={active ? "active" : undefined}
           onClick={() => setOpen(false)}
+          {...(l.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
         >
           {l.label}
         </Link>

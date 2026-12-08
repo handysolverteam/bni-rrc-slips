@@ -7,7 +7,6 @@ import {
   buildMetInfo,
   conclaveWindow,
   nameKey,
-  CONCLAVE_WINDOW_START,
   type ConclaveMember,
   type OneToOneSlip,
 } from "@/lib/conclave";
@@ -79,16 +78,14 @@ export default async function ConclavePage() {
   }
 
   return (
-    <div className="conclave-page">
-      <div className="page-head">
+    <main className="wrap conclave-page">
+      <div className="page-head conclave-head">
         <h1>121 Conclave</h1>
         <p className="sub muted">
-          {homeChapter} · active members · pair two members for a 121. A pair can&apos;t be made if they already met inside the window
-          (since {win.from} to {win.to}); a member already in a pair disappears from every dropdown.
+          {homeChapter} · active members · pair two members for a 121 meeting
         </p>
-        <p className="sub muted">Pairing window: {CONCLAVE_WINDOW_START} → till now (past 6 months).</p>
       </div>
       <ConclaveForm members={members} metPairs={metPairs} metWithNames={metWithNames} since={win.from} today={win.to} />
-    </div>
+    </main>
   );
 }

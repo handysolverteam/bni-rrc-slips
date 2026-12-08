@@ -1688,12 +1688,46 @@ button.copy-btn.done, button.copy-btn.done:hover:not(:disabled) { background: va
 .email-share-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 
 
-/* 121 Conclave pairing form */
-.conclave .conclave-fields { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
-.conclave .conclave-field { display: flex; flex-direction: column; gap: 16px; flex: 1 1 240px; min-width: 200px; }
-.conclave .conclave-field select { width: 100%; }
-.conclave .conclave-form > button { margin-top: 14px; }
-/* Conclave member boxes: same boxed, full-height look as the filter-form combos (the header-style combo clipped the typed name) */
+/* ---------- 121 Conclave ---------- */
+.conclave-page.wrap { max-width: 1040px; }
+.conclave-head { margin-bottom: 16px; }
+.conclave { display: flex; flex-direction: column; gap: 18px; }
+.conclave .card + .card { margin-top: 0; }
+.conclave-stats { display: grid; grid-template-columns: repeat(3, 1fr) 2fr; gap: 12px; }
+.conclave-stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.conclave-stat b { font-size: 22px; letter-spacing: -0.02em; font-weight: 800; color: var(--accent-ink); line-height: 1.2; }
+.conclave-stat.wide b { font-size: 15px; line-height: 1.6; color: var(--ink); }
+.conclave-stat span { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.conclave-card { padding: 20px 22px; }
+.conclave-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
+.conclave-card-head h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+.conclave-step { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; font-weight: 800; }
+.conclave-hint { margin: 8px 0 0; font-size: 13.5px; }
+.conclave-fields { display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 14px; align-items: end; margin-top: 18px; }
+.conclave-field { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.conclave-link { font-size: 22px; color: var(--accent-ink); padding-bottom: 10px; font-weight: 700; }
+.conclave-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 20px; }
+.conclave-actions button.primary { min-width: 150px; }
+.conclave-banner { margin: 14px 0 0; padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+.conclave-error { background: var(--red-soft); color: var(--ink-danger); }
+.conclave-ok { background: var(--green-soft); color: var(--green-ink, var(--green)); }
+.conclave-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 10px 14px; text-align: center; color: var(--muted); }
+.conclave-empty span { font-size: 30px; }
+.conclave-empty p { margin: 0; }
+.conclave-pairs { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.conclave-pair { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-hover, var(--panel)); }
+.conclave-num { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent-ink); font-weight: 800; font-size: 13px; }
+.conclave-names { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.conclave-arrow { color: var(--accent-ink); font-weight: 800; }
+.conclave button.conclave-del { flex: 0 0 auto; font-size: 12.5px; padding: 5px 12px; color: var(--ink-danger); border-color: color-mix(in srgb, var(--ink-danger) 45%, transparent); background: transparent; }
+.conclave button.conclave-del:hover { background: var(--red-soft); }
+.conclave-find { min-width: 220px; max-width: 100%; }
+.conclave-table { margin-top: 14px; max-height: 460px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+.conclave-table table { margin: 0; }
+.conclave-table thead th { position: sticky; top: 0; z-index: 1; }
+.conclave-member { font-weight: 700; white-space: nowrap; }
+.conclave-met-count { display: inline-block; min-width: 22px; text-align: center; padding: 0 6px; margin-right: 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 800; font-size: 12px; }
+/* The searchable boxes: boxed, full-height look (the header-style combo clipped the typed name). */
 .conclave .combo-field { border: 1px solid var(--field); border-radius: 10px; background: var(--panel); padding: 10px 12px; box-shadow: none; }
 .conclave .combo.has-value .combo-field { background: var(--panel); border: 1px solid var(--field); border-radius: 10px; padding: 10px 12px; box-shadow: none; }
 .conclave .combo:hover .combo-field, .conclave .combo:focus-within .combo-field { background: var(--surface-hover); border-color: var(--field-strong); border-bottom-color: var(--field-strong); }
@@ -1702,10 +1736,15 @@ button.copy-btn.done, button.copy-btn.done:hover:not(:disabled) { background: va
 .conclave .combo-input::placeholder, .conclave .combo.has-value .combo-input::placeholder { color: var(--muted); font-weight: 600; }
 .conclave .combo-adorn, .conclave .combo.has-value .combo-adorn { color: buttontext; opacity: 1; }
 .conclave .combo-adorn:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent-hover); }
-.conclave .conclave-aligned-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.conclave .conclave-aligned-head h2 { margin: 0; }
-.conclave .conclave-pairs { margin-top: 12px; }
-.conclave .conclave-pair { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; }
-.conclave button.conclave-del { font-size: 12px; padding: 4px 10px; color: var(--ink-danger, #c0392b); border-color: color-mix(in srgb, var(--ink-danger, #c0392b) 45%, transparent); background: transparent; }
-.conclave button.conclave-del:hover { background: var(--red-soft, rgba(192,57,43,.12)); }
-.conclave .conclave-error, .conclave-ok { margin-top: 12px; }
+@media (max-width: 760px) {
+  .conclave-stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .conclave-stat { padding: 10px 10px; }
+  .conclave-stat b { font-size: 20px; }
+  .conclave-stat span { font-size: 10.5px; }
+  .conclave-stat.wide { grid-column: 1 / -1; }
+  .conclave-fields { grid-template-columns: 1fr; gap: 14px; }
+  .conclave-link { display: none; }
+  .conclave-card { padding: 16px 14px; }
+  .conclave-find { min-width: 0; width: 100%; }
+}
+

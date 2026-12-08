@@ -9,12 +9,17 @@ import { canCreatePair, conclaveShareText, pendingMembers, type ConclaveMember, 
 
 const STORAGE_KEY = "bni-conclave-pairs-v1";
 
+/** "2026-06-17" -> "17 Jun 2026" */
+const dayLabel = (iso: string): string =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
 /**
- * Public pairing form for `/121-conclave`. Two member dropdowns + "Create pair".
- * Created pairs are kept in component state (no login / no server write):
+ * Public pairing form for `/121-conclave`. Two searchable member boxes + "Create pair".
+ * Created pairs are kept in component state and in this browser's localStorage (no login / no server write):
  *  - rule 1: blocks a pair that already met inside the window (metPairs);
- *  - rule 2: a member in a created pair is removed from every dropdown.
- * Shows aligned 121s and members pending with 121s mapping.
+ *  - rule 2: a member in a created pair is removed from every box;
+ *  - a pair created by mistake can be deleted (its members come back);
+ * and the aligned list can be shared (WhatsApp / copy / email).
  */
 export default function ConclaveForm({
   members,
@@ -39,6 +44,7 @@ export default function ConclaveForm({
   const [error, setError] = useState("");
   // Index (in `created`) of the pair waiting for the delete confirmation.
   const [toDelete, setToDelete] = useState<number | null>(null);
+  const [find, setFind] = useState("");
 
   // Persist created pairs in this browser (public, no-login screen); restores on reload.
   useEffect(() => {
@@ -66,7 +72,6 @@ export default function ConclaveForm({
 
   // Rule 2: members already in a created pair are not visible in any dropdown.
   const available = useMemo(() => pendingMembers(members, created), [members, created]);
-  const pairedIds = useMemo(() => new Set(created.flatMap((p) => [p.a, p.b])), [created]);
   const pending = available; // not in any created pair
 
   // A member picked in one box is not offered in the other; both always exclude paired members,
@@ -99,9 +104,42 @@ export default function ConclaveForm({
     setSelB("");
   }
 
+  const needle = find.trim().toLowerCase();
+  const shownPending = pending.filter((m) => !needle || m.name.toLowerCase().includes(needle));
+
   return (
     <div className="conclave">
-      <div className="card conclave-form">
+      <div className="conclave-stats">
+        <div className="conclave-stat">
+          <b>{members.length}</b>
+          <span>Active members</span>
+        </div>
+        <div className="conclave-stat">
+          <b>{created.length}</b>
+          <span>Pairs created</span>
+        </div>
+        <div className="conclave-stat">
+          <b>{pending.length}</b>
+          <span>Still unpaired</span>
+        </div>
+        <div className="conclave-stat wide">
+          <b>
+            {dayLabel(since)} – {dayLabel(today)}
+          </b>
+          <span>121s counted from this window</span>
+        </div>
+      </div>
+
+      <section className="card conclave-card">
+        <header className="conclave-card-head">
+          <h2>
+            <span className="conclave-step">1</span> Create a pair
+          </h2>
+        </header>
+        <p className="muted conclave-hint">
+          Search and pick two members. Two members who already had a 121 in the window can&apos;t be paired, and a member in a pair
+          is hidden from both lists until that pair is deleted.
+        </p>
         <div className="conclave-fields">
           <div className="conclave-field">
             <span className="th-label">Team member 1</span>
@@ -113,6 +151,9 @@ export default function ConclaveForm({
               onChange={setSelA}
             />
           </div>
+          <span className="conclave-link" aria-hidden="true">
+            ↔
+          </span>
           <div className="conclave-field">
             <span className="th-label">Team member 2</span>
             <SearchSelect
@@ -124,20 +165,36 @@ export default function ConclaveForm({
             />
           </div>
         </div>
-        <button type="button" onClick={createPair} disabled={!selA || !selB || selA === selB || alreadyMet}>
-          Create pair
-        </button>
-        {alreadyMet ? <p className="conclave-error">Can&apos;t pair: these two already had a 121 between {since} and {today}.</p> : null}
-        {error ? <p className="conclave-error" role="alert">{error}</p> : null}
-        {message ? <p className="conclave-ok" role="status">{message}</p> : null}
-        <p className="sub muted">
-          {available.length} member{available.length === 1 ? "" : "s"} available · {pairedIds.size} in a created pair
-        </p>
-      </div>
+        <div className="conclave-actions">
+          <button type="button" className="primary" onClick={createPair} disabled={!selA || !selB || selA === selB || alreadyMet}>
+            Create pair
+          </button>
+          <span className="muted">
+            {available.length} member{available.length === 1 ? "" : "s"} available
+          </span>
+        </div>
+        {alreadyMet ? (
+          <p className="conclave-banner conclave-error">
+            Can&apos;t pair: these two already had a 121 between {since} and {today}.
+          </p>
+        ) : null}
+        {error ? (
+          <p className="conclave-banner conclave-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        {message ? (
+          <p className="conclave-banner conclave-ok" role="status">
+            {message}
+          </p>
+        ) : null}
+      </section>
 
-      <div className="card">
-        <div className="conclave-aligned-head">
-          <h2>Aligned 121s</h2>
+      <section className="card conclave-card">
+        <header className="conclave-card-head">
+          <h2>
+            <span className="conclave-step">2</span> Aligned 121s <span className="count-badge">{created.length}</span>
+          </h2>
           {created.length > 0 ? (
             <span className="share-actions">
               <button
@@ -160,16 +217,23 @@ export default function ConclaveForm({
               </button>
             </span>
           ) : null}
-        </div>
+        </header>
         {created.length === 0 ? (
-          <p className="muted">No pairs created yet.</p>
+          <div className="conclave-empty">
+            <span aria-hidden="true">🤝</span>
+            <p>No pairs created yet. Pick two members above and press “Create pair”.</p>
+          </div>
         ) : (
           <ol className="conclave-pairs">
             {created.map((p, i) => (
               <li key={`${p.a}-${p.b}`} className="conclave-pair">
-                <span>
-                  <span>{p.aName}</span> ↔ <span>{p.bName}</span>
-                  <span className="num"> #{i + 1}</span>
+                <span className="conclave-num">{i + 1}</span>
+                <span className="conclave-names">
+                  <b>{p.aName}</b>
+                  <span className="conclave-arrow" aria-hidden="true">
+                    ↔
+                  </span>
+                  <b>{p.bName}</b>
                 </span>
                 <button
                   type="button"
@@ -184,7 +248,7 @@ export default function ConclaveForm({
             ))}
           </ol>
         )}
-      </div>
+      </section>
       {toDelete !== null && created[toDelete] ? (
         <ConfirmDialog
           title="Delete this pair?"
@@ -202,23 +266,49 @@ export default function ConclaveForm({
         />
       ) : null}
 
-      <div className="card">
-        <h2>Members pending with 121s mapping</h2>
+      <section className="card conclave-card">
+        <header className="conclave-card-head">
+          <h2>
+            <span className="conclave-step">3</span> Members pending <span className="count-badge">{pending.length}</span>
+          </h2>
+          <input
+            type="search"
+            className="conclave-find"
+            placeholder="Find a member…"
+            aria-label="Find a pending member"
+            value={find}
+            onChange={(e) => setFind(e.target.value)}
+          />
+        </header>
+        <p className="muted conclave-hint">Members not in a pair yet, with the 121s they already did since {dayLabel(since)}.</p>
         {pending.length === 0 ? (
-          <p className="muted">No pending members.</p>
+          <p className="muted">No pending members — everyone is paired.</p>
+        ) : shownPending.length === 0 ? (
+          <p className="muted">No pending member matches “{find}”.</p>
         ) : (
-          <div className="table-scroll">
+          <div className="table-scroll conclave-table">
             <table className="grid">
               <thead>
-                <tr><th>Member</th><th>121s already in window (since {since})</th></tr>
+                <tr>
+                  <th>Member</th>
+                  <th>121s already done in the window</th>
+                </tr>
               </thead>
               <tbody>
-                {pending.map((m) => {
+                {shownPending.map((m) => {
                   const met = metWithNames[m.id] ?? [];
                   return (
                     <tr key={m.id}>
-                      <td>{m.name}</td>
-                      <td>{met.length ? met.join(", ") : <span className="muted">none yet</span>}</td>
+                      <td className="conclave-member">{m.name}</td>
+                      <td>
+                        {met.length ? (
+                          <>
+                            <span className="conclave-met-count">{met.length}</span> {met.join(", ")}
+                          </>
+                        ) : (
+                          <span className="muted">none yet</span>
+                        )}
+                      </td>
                     </tr>
                   );
                 })}
@@ -226,7 +316,7 @@ export default function ConclaveForm({
             </table>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }
