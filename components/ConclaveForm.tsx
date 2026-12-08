@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { canCreatePair, pendingMembers, type ConclaveMember, type CreatedPair } from "@/lib/conclave";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import CopyButton from "@/components/CopyButton";
+import { mailtoUrl } from "@/components/EmailShare";
+import SearchSelect from "@/components/SearchSelect";
+import { canCreatePair, conclaveShareText, pendingMembers, type ConclaveMember, type CreatedPair } from "@/lib/conclave";
 
 const STORAGE_KEY = "bni-conclave-pairs-v1";
 
@@ -33,6 +37,8 @@ export default function ConclaveForm({
   const [created, setCreated] = useState<CreatedPair[]>([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  // Index (in `created`) of the pair waiting for the delete confirmation.
+  const [toDelete, setToDelete] = useState<number | null>(null);
 
   // Persist created pairs in this browser (public, no-login screen); restores on reload.
   useEffect(() => {
@@ -72,6 +78,7 @@ export default function ConclaveForm({
   const alreadyMet = selA !== "" && selB !== "" && selA !== selB && canCreatePair(selA, selB, metSet, created).ok === false;
 
   const nameOf = (id: string) => members.find((m) => m.id === id)?.name ?? id;
+  const shareText = conclaveShareText(created, today);
 
   function createPair() {
     setMessage("");
@@ -96,24 +103,26 @@ export default function ConclaveForm({
     <div className="conclave">
       <div className="card conclave-form">
         <div className="conclave-fields">
-          <label className="conclave-field">
+          <div className="conclave-field">
             <span className="th-label">Team member</span>
-            <select value={selA} onChange={(e) => setSelA(e.target.value)} aria-label="Team member 1">
-              <option value="">Select member…</option>
-              {optionsA.map((m) => (
-                <option key={m.id} value={m.id}>{m.name}</option>
-              ))}
-            </select>
-          </label>
-          <label className="conclave-field">
+            <SearchSelect
+              value={selA}
+              options={optionsA.map((m) => ({ value: m.id, label: m.name }))}
+              placeholder="Search member…"
+              label="Team member 1"
+              onChange={setSelA}
+            />
+          </div>
+          <div className="conclave-field">
             <span className="th-label">Team member</span>
-            <select value={selB} onChange={(e) => setSelB(e.target.value)} aria-label="Team member 2">
-              <option value="">Select member…</option>
-              {optionsB.map((m) => (
-                <option key={m.id} value={m.id}>{m.name}</option>
-              ))}
-            </select>
-          </label>
+            <SearchSelect
+              value={selB}
+              options={optionsB.map((m) => ({ value: m.id, label: m.name }))}
+              placeholder="Search member…"
+              label="Team member 2"
+              onChange={setSelB}
+            />
+          </div>
         </div>
         <button type="button" onClick={createPair} disabled={!selA || !selB || selA === selB || alreadyMet}>
           Create pair
@@ -127,20 +136,71 @@ export default function ConclaveForm({
       </div>
 
       <div className="card">
-        <h2>Aligned 121s</h2>
+        <div className="conclave-aligned-head">
+          <h2>Aligned 121s</h2>
+          {created.length > 0 ? (
+            <span className="share-actions">
+              <button
+                type="button"
+                className="wa-btn"
+                onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, "_blank", "noopener,noreferrer")}
+              >
+                Share on WhatsApp
+              </button>
+              <CopyButton text={shareText} />
+              <button
+                type="button"
+                className="copy-btn"
+                title="Open your mail app with this list (add the recipients there)"
+                onClick={() => {
+                  window.location.href = mailtoUrl([], "121 Conclave – aligned 121s", shareText);
+                }}
+              >
+                Email
+              </button>
+            </span>
+          ) : null}
+        </div>
         {created.length === 0 ? (
           <p className="muted">No pairs created yet.</p>
         ) : (
           <ol className="conclave-pairs">
             {created.map((p, i) => (
-              <li key={`${p.a}-${p.b}`}>
-                <span>{p.aName}</span> ↔ <span>{p.bName}</span>
-                <span className="num"> #{i + 1}</span>
+              <li key={`${p.a}-${p.b}`} className="conclave-pair">
+                <span>
+                  <span>{p.aName}</span> ↔ <span>{p.bName}</span>
+                  <span className="num"> #{i + 1}</span>
+                </span>
+                <button
+                  type="button"
+                  className="conclave-del"
+                  aria-label={`Delete pair ${p.aName} and ${p.bName}`}
+                  title="Delete this pair (created by mistake)"
+                  onClick={() => setToDelete(i)}
+                >
+                  Delete
+                </button>
               </li>
             ))}
           </ol>
         )}
       </div>
+      {toDelete !== null && created[toDelete] ? (
+        <ConfirmDialog
+          title="Delete this pair?"
+          message={`${created[toDelete].aName} ↔ ${created[toDelete].bName} will be removed from the aligned 121s and both members can be paired again.`}
+          confirmLabel="Delete"
+          danger
+          onCancel={() => setToDelete(null)}
+          onConfirm={() => {
+            const gone = created[toDelete];
+            setCreated((c) => c.filter((_, k) => k !== toDelete));
+            setToDelete(null);
+            setError("");
+            setMessage(`Deleted pair: ${gone.aName} ↔ ${gone.bName}.`);
+          }}
+        />
+      ) : null}
 
       <div className="card">
         <h2>Members pending with 121s mapping</h2>

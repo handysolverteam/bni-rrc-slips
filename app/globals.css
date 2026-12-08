@@ -1693,4 +1693,10 @@ button.copy-btn.done, button.copy-btn.done:hover:not(:disabled) { background: va
 .conclave .conclave-field { display: flex; flex-direction: column; gap: 6px; flex: 1 1 240px; min-width: 200px; }
 .conclave .conclave-field select { width: 100%; }
 .conclave .conclave-form > button { margin-top: 14px; }
+.conclave .conclave-aligned-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.conclave .conclave-aligned-head h2 { margin: 0; }
+.conclave .conclave-pairs { margin-top: 12px; }
+.conclave .conclave-pair { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.conclave button.conclave-del { font-size: 12px; padding: 4px 10px; color: var(--ink-danger, #c0392b); border-color: color-mix(in srgb, var(--ink-danger, #c0392b) 45%, transparent); background: transparent; }
+.conclave button.conclave-del:hover { background: var(--red-soft, rgba(192,57,43,.12)); }
 .conclave .conclave-error, .conclave-ok { margin-top: 12px; }

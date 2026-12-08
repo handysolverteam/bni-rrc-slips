@@ -82,6 +82,12 @@ if (c) {
   check("pendingMembers removes paired members", pendingMembers(members, created).map((m) => m.id).join(",") === "3", pendingMembers(members, created).map((m) => m.id).join(","));
 }
 
+if (c) {
+  const pairs = [{ a: "1", aName: "Amit Bahl", b: "2", bName: "Monica Singh" }, { a: "3", aName: "Vaini Mehra", b: "4", bName: "Ritu Chauhan" }];
+  const txt = c.conclaveShareText(pairs, "2026-12-08");
+  check("share text lists numbered pairs with a count", txt.includes("(2)") && txt.includes("1. Amit Bahl ↔ Monica Singh") && txt.includes("2. Vaini Mehra ↔ Ritu Chauhan"), txt);
+  check("share text is empty without pairs", c.conclaveShareText([], "2026-12-08") === "");
+}
 rmSync(out, { recursive: true, force: true });
 console.log(results.join("\n"));
 const failed = results.filter((x) => x.startsWith("FAIL")).length;

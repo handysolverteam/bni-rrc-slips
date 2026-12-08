@@ -123,3 +123,10 @@ export function canCreatePair(
 export function pendingMembers(members: ConclaveMember[], createdPairs: CreatedPair[]): ConclaveMember[] {
   return members.filter((m) => !memberIsPaired(m.id, createdPairs));
 }
+
+/** Plain text of the aligned pairs for Copy / WhatsApp / Email (numbered `A ↔ B` lines, "" when there are none). */
+export function conclaveShareText(pairs: CreatedPair[], todayISO: string): string {
+  if (pairs.length === 0) return "";
+  const lines = pairs.map((p, i) => `${i + 1}. ${p.aName} ↔ ${p.bName}`);
+  return `121 Conclave – aligned 121s (${pairs.length}) · ${todayISO}\n\n${lines.join("\n")}`;
+}
