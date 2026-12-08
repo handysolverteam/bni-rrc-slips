@@ -104,7 +104,7 @@ export default function ConclaveForm({
       <div className="card conclave-form">
         <div className="conclave-fields">
           <div className="conclave-field">
-            <span className="th-label">Team member</span>
+            <span className="th-label">Team member 1</span>
             <SearchSelect
               value={selA}
               options={optionsA.map((m) => ({ value: m.id, label: m.name }))}
@@ -114,7 +114,7 @@ export default function ConclaveForm({
             />
           </div>
           <div className="conclave-field">
-            <span className="th-label">Team member</span>
+            <span className="th-label">Team member 2</span>
             <SearchSelect
               value={selB}
               options={optionsB.map((m) => ({ value: m.id, label: m.name }))}

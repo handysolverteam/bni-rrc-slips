@@ -1693,6 +1693,15 @@ button.copy-btn.done, button.copy-btn.done:hover:not(:disabled) { background: va
 .conclave .conclave-field { display: flex; flex-direction: column; gap: 6px; flex: 1 1 240px; min-width: 200px; }
 .conclave .conclave-field select { width: 100%; }
 .conclave .conclave-form > button { margin-top: 14px; }
+/* Conclave member boxes: same boxed, full-height look as the filter-form combos (the header-style combo clipped the typed name) */
+.conclave .combo-field { border: 1px solid var(--field); border-radius: 10px; background: var(--panel); padding: 10px 12px; box-shadow: none; }
+.conclave .combo.has-value .combo-field { background: var(--panel); border: 1px solid var(--field); border-radius: 10px; padding: 10px 12px; box-shadow: none; }
+.conclave .combo:hover .combo-field, .conclave .combo:focus-within .combo-field { background: var(--surface-hover); border-color: var(--field-strong); border-bottom-color: var(--field-strong); }
+.conclave .combo-input { font-size: 15px; font-weight: 600; letter-spacing: normal; line-height: 1.4; padding: 2px 0; color: buttontext; text-shadow: none; }
+.conclave .combo.has-value .combo-input { color: buttontext; text-shadow: none; }
+.conclave .combo-input::placeholder, .conclave .combo.has-value .combo-input::placeholder { color: var(--muted); font-weight: 600; }
+.conclave .combo-adorn, .conclave .combo.has-value .combo-adorn { color: buttontext; opacity: 1; }
+.conclave .combo-adorn:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent-hover); }
 .conclave .conclave-aligned-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .conclave .conclave-aligned-head h2 { margin: 0; }
 .conclave .conclave-pairs { margin-top: 12px; }
