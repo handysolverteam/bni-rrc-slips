@@ -124,9 +124,9 @@ export function pendingMembers(members: ConclaveMember[], createdPairs: CreatedP
   return members.filter((m) => !memberIsPaired(m.id, createdPairs));
 }
 
-/** Plain text of the aligned pairs for Copy / WhatsApp / Email (numbered `A ↔ B` lines, "" when there are none). */
+/** Plain text of the aligned pairs for Copy / WhatsApp / Email (numbered `A <-> B` lines - a plain-text arrow: WhatsApp draws the unicode ↔ as a replacement character, "" when there are none). */
 export function conclaveShareText(pairs: CreatedPair[], todayISO: string): string {
   if (pairs.length === 0) return "";
-  const lines = pairs.map((p, i) => `${i + 1}. ${p.aName} ↔ ${p.bName}`);
+  const lines = pairs.map((p, i) => `${i + 1}. ${p.aName} <-> ${p.bName}`);
   return `121 Conclave – aligned 121s (${pairs.length}) · ${todayISO}\n\n${lines.join("\n")}`;
 }
