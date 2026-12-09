@@ -19,7 +19,9 @@ export default function UrlSync({ set, remove = [] }: { set: Record<string, stri
     const qs = params.toString();
     const next = `${window.location.pathname}${qs ? `?${qs}` : ""}`;
     if (next !== `${window.location.pathname}${window.location.search}`) {
-      window.history.replaceState(window.history.state, "", next);
+      // `null`, not window.history.state: that object carries Next's own marker, so Next would ignore the
+      // rewrite and useSearchParams() would keep the OLD address (e.g. a stale ?home=1 that later forced Active back on).
+      window.history.replaceState(null, "", next);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);

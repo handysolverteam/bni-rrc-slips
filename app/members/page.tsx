@@ -26,7 +26,7 @@ export default async function MembersPage({
   if (sp.home === "1") {
     homeSync = await homeChapterNameOf(tenantId);
     const { home: _home, ...rest } = sp;
-    sp = { ...rest, active: "1", c_chapter: homeSync };
+    sp = { ...rest, active: rest.active ?? "1", c_chapter: rest.c_chapter ?? homeSync };
   }
   const page = Math.max(1, Number(sp.page || 1));
   const pageSize = 100;
