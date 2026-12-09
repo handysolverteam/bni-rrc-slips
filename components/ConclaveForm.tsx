@@ -8,6 +8,11 @@ import SearchSelect from "@/components/SearchSelect";
 import { canCreatePair, conclaveShareText, pendingMembers, type ConclaveMember, type CreatedPair } from "@/lib/conclave";
 
 const STORAGE_KEY = "bni-conclave-pairs-v1";
+/** How often the shared list is re-read while the tab is open and visible. */
+const REFRESH_MS = 20_000;
+
+/** A created pair; `id` is the server row id (absent while pairs are only kept in this browser). */
+type Pair = CreatedPair & { id?: string };
 
 /** "2026-06-17" -> "17 Jun 2026" */
 const dayLabel = (iso: string): string =>
@@ -15,7 +20,8 @@ const dayLabel = (iso: string): string =>
 
 /**
  * Public pairing form for `/121-conclave`. Two searchable member boxes + "Create pair".
- * Created pairs are kept in component state and in this browser's localStorage (no login / no server write):
+ * Created pairs are saved on the server (`/api/conclave/pairs`, migration 012) so every visitor sees the same list;
+ * until that migration is run (`serverReady` false) they stay in this browser's localStorage only. Rules:
  *  - rule 1: blocks a pair that already met inside the window (metPairs);
  *  - rule 2: a member in a created pair is removed from every box;
  *  - a pair created by mistake can be deleted (its members come back);
@@ -27,6 +33,8 @@ export default function ConclaveForm({
   metWithNames,
   since,
   today,
+  serverReady,
+  initialPairs,
 }: {
   members: ConclaveMember[];
   /** Existing-121 pair keys (from lib/conclave pairKey) inside the window. */
@@ -35,19 +43,25 @@ export default function ConclaveForm({
   metWithNames: Record<string, string[]>;
   since: string;
   today: string;
+  /** Pairs are saved on the server (migration 012 has been run). */
+  serverReady: boolean;
+  /** The server's saved pairs at page load. */
+  initialPairs: Pair[];
 }) {
   const metSet = useMemo(() => new Set(metPairs), [metPairs]);
   const [selA, setSelA] = useState("");
   const [selB, setSelB] = useState("");
-  const [created, setCreated] = useState<CreatedPair[]>([]);
+  const [created, setCreated] = useState<Pair[]>(serverReady ? initialPairs : []);
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   // Index (in `created`) of the pair waiting for the delete confirmation.
   const [toDelete, setToDelete] = useState<number | null>(null);
   const [find, setFind] = useState("");
 
-  // Persist created pairs in this browser (public, no-login screen); restores on reload.
+  // Fallback only (migration 012 not run yet): keep the pairs in this browser; restores on reload.
   useEffect(() => {
+    if (serverReady) return;
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
@@ -63,12 +77,42 @@ export default function ConclaveForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
+    if (serverReady) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(created));
     } catch {
       // storage unavailable — no persistence
     }
   }, [created]);
+
+  // Shared list: re-read the server's pairs every few seconds so a pair made by someone else shows up here too.
+  useEffect(() => {
+    if (!serverReady) return;
+    const tick = async () => {
+      if (document.visibilityState !== "visible" || busy) return;
+      try {
+        const res = await fetch("/api/conclave/pairs", { cache: "no-store" });
+        if (!res.ok) return;
+        const j = (await res.json()) as { ready: boolean; pairs: Pair[] };
+        if (j.ready) setCreated(j.pairs);
+      } catch {
+        // offline — try again next time
+      }
+    };
+    const timer = setInterval(tick, REFRESH_MS);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [serverReady, busy]);
+
+  // A member picked in a box who has just been paired (here or by someone else) is cleared from the box.
+  useEffect(() => {
+    const paired = new Set(created.flatMap((p) => [p.a, p.b]));
+    if (selA && paired.has(selA)) setSelA("");
+    if (selB && paired.has(selB)) setSelB("");
+  }, [created, selA, selB]);
 
   // Rule 2: members already in a created pair are not visible in any dropdown.
   const available = useMemo(() => pendingMembers(members, created), [members, created]);
@@ -85,7 +129,7 @@ export default function ConclaveForm({
   const nameOf = (id: string) => members.find((m) => m.id === id)?.name ?? id;
   const shareText = conclaveShareText(created, today);
 
-  function createPair() {
+  async function createPair() {
     setMessage("");
     setError("");
     const verdict = canCreatePair(selA, selB, metSet, created);
@@ -98,10 +142,62 @@ export default function ConclaveForm({
     }
     const aName = nameOf(selA);
     const bName = nameOf(selB);
-    setCreated((c) => [...c, { a: selA, aName, b: selB, bName }]);
+    if (serverReady) {
+      setBusy(true);
+      try {
+        const res = await fetch("/api/conclave/pairs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ a: selA, b: selB }),
+        });
+        const j = (await res.json()) as { pair?: Pair; pairs?: Pair[]; error?: string };
+        if (!res.ok || !j.pair) {
+          if (j.pairs) setCreated(j.pairs);
+          setError(j.error ?? "Could not save the pair. Please try again.");
+          return;
+        }
+        setCreated((c) => [...c, j.pair as Pair]);
+      } catch {
+        setError("Could not save the pair (no connection). Please try again.");
+        return;
+      } finally {
+        setBusy(false);
+      }
+    } else {
+      setCreated((c) => [...c, { a: selA, aName, b: selB, bName }]);
+    }
     setMessage(`Created pair: ${aName} ↔ ${bName}.`);
     setSelA("");
     setSelB("");
+  }
+
+  async function deletePair(index: number) {
+    const gone = created[index];
+    if (!gone) return;
+    setToDelete(null);
+    setError("");
+    if (serverReady && gone.id) {
+      setBusy(true);
+      try {
+        const res = await fetch("/api/conclave/pairs", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: gone.id }),
+        });
+        if (!res.ok) {
+          const j = (await res.json().catch(() => ({}))) as { error?: string };
+          setError(j.error ?? "Could not delete the pair. Please try again.");
+          return;
+        }
+      } catch {
+        setError("Could not delete the pair (no connection). Please try again.");
+        return;
+      } finally {
+        setBusy(false);
+      }
+    }
+    setCreated((c) => c.filter((_, k) => k !== index));
+    setMessage(`Deleted pair: ${gone.aName} ↔ ${gone.bName}.`);
   }
 
   const needle = find.trim().toLowerCase();
@@ -140,6 +236,11 @@ export default function ConclaveForm({
           Search and pick two members. Two members who already had a 121 in the window can&apos;t be paired, and a member in a pair
           is hidden from both lists until that pair is deleted.
         </p>
+        {!serverReady ? (
+          <p className="conclave-banner conclave-warn">
+            Pairs are saved only in this browser for now — shared saving is not switched on yet, so other people won&apos;t see them.
+          </p>
+        ) : null}
         <div className="conclave-fields">
           <div className="conclave-field">
             <span className="th-label">Team member 1</span>
@@ -166,8 +267,8 @@ export default function ConclaveForm({
           </div>
         </div>
         <div className="conclave-actions">
-          <button type="button" className="primary" onClick={createPair} disabled={!selA || !selB || selA === selB || alreadyMet}>
-            Create pair
+          <button type="button" className="primary" onClick={() => void createPair()} disabled={busy || !selA || !selB || selA === selB || alreadyMet}>
+            {busy ? "Saving…" : "Create pair"}
           </button>
           <span className="muted">
             {available.length} member{available.length === 1 ? "" : "s"} available
@@ -256,13 +357,8 @@ export default function ConclaveForm({
           confirmLabel="Delete"
           danger
           onCancel={() => setToDelete(null)}
-          onConfirm={() => {
-            const gone = created[toDelete];
-            setCreated((c) => c.filter((_, k) => k !== toDelete));
-            setToDelete(null);
-            setError("");
-            setMessage(`Deleted pair: ${gone.aName} ↔ ${gone.bName}.`);
-          }}
+          busy={busy}
+          onConfirm={() => void deletePair(toDelete)}
         />
       ) : null}
 

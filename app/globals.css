@@ -1709,6 +1709,7 @@ button.copy-btn.done, button.copy-btn.done:hover:not(:disabled) { background: va
 .conclave-actions button.primary { min-width: 150px; }
 .conclave-banner { margin: 14px 0 0; padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; }
 .conclave-error { background: var(--red-soft); color: var(--ink-danger); }
+.conclave-warn { background: var(--amber-soft, rgba(214, 160, 44, 0.16)); color: var(--amber-ink, var(--accent-ink)); }
 .conclave-ok { background: var(--green-soft); color: var(--green-ink, var(--green)); }
 .conclave-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 10px 14px; text-align: center; color: var(--muted); }
 .conclave-empty span { font-size: 30px; }
