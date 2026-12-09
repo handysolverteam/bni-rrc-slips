@@ -12,7 +12,7 @@ import { findRangeToken, parseRangeToken, rangeTitle, weekBounds, weekChoiceOpti
 
 type Col = { key: string; label: string };
 
-// `inactiveChecked` (optional): a second checkbox that keeps only the inactive rows (param=0).
+// `inactiveChecked`: param=0 (Active checkbox unticked) = only the inactive rows.
 type ActiveToggle = { param: string; label: string; checked: boolean; inactiveChecked?: boolean };
 
 export default function ListShell({
@@ -149,7 +149,7 @@ export default function ListShell({
             activeToggle
               ? {
                   ...activeToggle,
-                  // mode: "1" = active only, "0" = inactive only, "" = everyone.
+                  // mode: "1" = active only, "0" = inactive only; no param = everyone.
                   onChange: (mode: string) => {
                     const params = new URLSearchParams(search.toString());
                     if (mode) params.set(activeToggle.param, mode);
