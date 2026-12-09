@@ -301,8 +301,8 @@ export default function ConclaveForm({
               <button
                 type="button"
                 className="wa-btn"
-                // WhatsApp's message box drew a bare ↔ as �: the emoji form (↔ + U+FE0F) renders as a picture.
-                onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(shareText.replace(/↔/g, "↔️"))}`, "_blank", "noopener,noreferrer")}
+                // WhatsApp's message box draws ↔ (also its emoji form) as �, so WhatsApp gets a plain-text arrow.
+                onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(shareText.replace(/↔/g, "<->"))}`, "_blank", "noopener,noreferrer")}
               >
                 Share on WhatsApp
               </button>
