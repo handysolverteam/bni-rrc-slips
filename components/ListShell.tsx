@@ -12,7 +12,8 @@ import { findRangeToken, parseRangeToken, rangeTitle, weekBounds, weekChoiceOpti
 
 type Col = { key: string; label: string };
 
-type ActiveToggle = { param: string; label: string; checked: boolean };
+// `inactiveChecked` (optional): a second checkbox that keeps only the inactive rows (param=0).
+type ActiveToggle = { param: string; label: string; checked: boolean; inactiveChecked?: boolean };
 
 export default function ListShell({
   title,
@@ -125,7 +126,7 @@ export default function ListShell({
         {weeks.length > 0 ? (
           <DateRangeFilter paramKey="c_bni_week" readKeys={["c_bni_week", "week"]} clearKeys={["week"]} min={bounds.min} max={bounds.max} />
         ) : null}
-        {q || weekId || activeToggle?.checked || Object.keys(columnFilters).length > 0 ? (
+        {q || weekId || activeToggle?.checked || activeToggle?.inactiveChecked || Object.keys(columnFilters).length > 0 ? (
           <Link href={basePath}>
             <button type="button">Clear all</button>
           </Link>
@@ -148,9 +149,10 @@ export default function ListShell({
             activeToggle
               ? {
                   ...activeToggle,
-                  onChange: (checked: boolean) => {
+                  // mode: "1" = active only, "0" = inactive only, "" = everyone.
+                  onChange: (mode: string) => {
                     const params = new URLSearchParams(search.toString());
-                    if (checked) params.set(activeToggle.param, "1");
+                    if (mode) params.set(activeToggle.param, mode);
                     else params.delete(activeToggle.param);
                     params.delete("page");
                     go(`${basePath}?${params.toString()}`);

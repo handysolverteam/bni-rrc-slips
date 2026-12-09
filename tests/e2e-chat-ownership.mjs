@@ -318,6 +318,11 @@ let sessionB = null;
     check("plain page renders the checkbox unchecked", atSlice(decM).includes('"checked":false'), atSlice(decM));
     check("active=1 renders the checkbox checked", atSlice(flight(await getHtml("/members?active=1", asA))).includes('"checked":true'), "");
 
+    const decIn = flight(await getHtml(`/members?q=${encodeURIComponent(target.name)}&active=0`, asA));
+    check("active=0 renders the Inactive checkbox checked and lists the inactive row", decIn.includes('"inactiveChecked":true') && decIn.includes(String(target.name)), "");
+    const decInA = flight(await getHtml(`/members?q=${encodeURIComponent(target.name)}&active=1`, asA));
+    check("active=1 does not list the inactive row as inactive-only", decInA.includes('"inactiveChecked":false'), "");
+
     // The rows prop sits between "rows":[ and "filterable": in the flight
     // payload, so the name check is scoped to table rows (the name column
     // filter options still list every member either way).

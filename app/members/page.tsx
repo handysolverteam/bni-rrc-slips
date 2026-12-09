@@ -32,6 +32,7 @@ export default async function MembersPage({
   const pageSize = 100;
   const q = sp.q || "";
   const activeOnly = sp.active === "1";
+  const inactiveOnly = sp.active === "0";
   const sb = getSupabaseServer();
   let query = sb
     .from("members")
@@ -40,6 +41,7 @@ export default async function MembersPage({
     .order("name");
   if (q) query = query.ilike("name", `%${q}%`);
   if (activeOnly) query = query.eq("is_inactive", false);
+  if (inactiveOnly) query = query.eq("is_inactive", true);
   const columnFilters: Record<string, string> = {};
   for (const k of ["name", "email", "category", "company", "phone"]) {
     const v = (sp[`c_${k}`] || "").trim();
@@ -92,6 +94,7 @@ export default async function MembersPage({
   };
   query = applyFilters(query);
   if (activeOnly) query = query.eq("is_inactive", false);
+  if (inactiveOnly) query = query.eq("is_inactive", true);
 // Everyone sees active and inactive members, so dropdowns list both.
 const memberEq: [string, unknown][] = [];
   const [{ data, count }, filterOptions, counts] = await Promise.all([
@@ -144,7 +147,7 @@ const memberEq: [string, unknown][] = [];
       weeks={[]}
       // Both counts always show — the Active checkbox only narrows the rows.
       sub={`${counts.active.toLocaleString("en-IN")} active · ${(counts.all - counts.active).toLocaleString("en-IN")} inactive`}
-      activeToggle={{ param: "active", label: "Active", checked: activeOnly }}
+      activeToggle={{ param: "active", label: "Active", checked: activeOnly, inactiveChecked: inactiveOnly }}
       columns={[
         ...[{ key: "active", label: "Active" }],
         { key: "name", label: "Name" },

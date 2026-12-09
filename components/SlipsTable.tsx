@@ -71,7 +71,7 @@ export default function SlipsTable({
   /** Rows on earlier pages: the Sr. No. column keeps counting across pages. */
   indexStart?: number;
   /** Boolean URL filter shown as a checkbox inside its column's header cell. */
-  activeToggle?: { param: string; label: string; checked: boolean; onChange: (checked: boolean) => void };
+  activeToggle?: { param: string; label: string; checked: boolean; inactiveChecked?: boolean; onChange: (mode: string) => void };
 }) {
   // Same row height the real cells produce: pills (Inside/Outside) render
   // taller than plain text, so shimmer cells must match per table.
@@ -89,14 +89,26 @@ export default function SlipsTable({
               {columns.map((c) => (
                 <th key={c.key}>
                   {activeToggle && c.key === activeToggle.param ? (
-                    <label className="check-inline">
-                      <input
-                        type="checkbox"
-                        checked={activeToggle.checked}
-                        onChange={(e) => activeToggle.onChange(e.target.checked)}
-                      />
-                      {c.label}
-                    </label>
+                    <span style={{ display: "inline-flex", gap: 10 }}>
+                      <label className="check-inline">
+                        <input
+                          type="checkbox"
+                          checked={activeToggle.checked}
+                          onChange={(e) => activeToggle.onChange(e.target.checked ? "1" : "")}
+                        />
+                        {c.label}
+                      </label>
+                      {activeToggle.inactiveChecked !== undefined ? (
+                        <label className="check-inline">
+                          <input
+                            type="checkbox"
+                            checked={activeToggle.inactiveChecked}
+                            onChange={(e) => activeToggle.onChange(e.target.checked ? "0" : "")}
+                          />
+                          Inactive
+                        </label>
+                      ) : null}
+                    </span>
                   ) : filterable.includes(c.key) ? (
                     <ColumnFilter
                       paramKey={`c_${c.key}`}
