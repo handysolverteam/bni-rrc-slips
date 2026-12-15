@@ -58,6 +58,7 @@ export default function ConclaveForm({
   // Index (in `created`) of the pair waiting for the delete confirmation.
   const [toDelete, setToDelete] = useState<number | null>(null);
   const [find, setFind] = useState("");
+  const [pairFind, setPairFind] = useState("");
 
   // Fallback only (migration 012 not run yet): keep the pairs in this browser; restores on reload.
   useEffect(() => {
@@ -201,6 +202,11 @@ export default function ConclaveForm({
   }
 
   const needle = find.trim().toLowerCase();
+  const pairNeedle = pairFind.trim().toLowerCase();
+  // Keep each pair's real index: the number badge and Delete must still point at the right pair while filtering.
+  const shownPairs = created
+    .map((p, i) => ({ p, i }))
+    .filter(({ p }) => !pairNeedle || `${p.aName} ${p.bName}`.toLowerCase().includes(pairNeedle));
   const shownPending = pending.filter((m) => !needle || m.name.toLowerCase().includes(needle));
 
   return (
@@ -325,8 +331,21 @@ export default function ConclaveForm({
             <p>No pairs created yet. Pick two members above and press “Create pair”.</p>
           </div>
         ) : (
+          <>
+          <input
+            type="search"
+            className="conclave-find"
+            placeholder="Find a pair (type a member name)…"
+            aria-label="Find a pair"
+            value={pairFind}
+            onChange={(e) => setPairFind(e.target.value)}
+            style={{ margin: "0 0 12px" }}
+          />
+          {shownPairs.length === 0 ? (
+            <p className="muted">No pair matches “{pairFind}”.</p>
+          ) : (
           <ol className="conclave-pairs">
-            {created.map((p, i) => (
+            {shownPairs.map(({ p, i }) => (
               <li key={`${p.a}-${p.b}`} className="conclave-pair">
                 <span className="conclave-num">{i + 1}</span>
                 <span className="conclave-names">
@@ -348,6 +367,8 @@ export default function ConclaveForm({
               </li>
             ))}
           </ol>
+          )}
+          </>
         )}
       </section>
       {toDelete !== null && created[toDelete] ? (
