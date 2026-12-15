@@ -1722,6 +1722,10 @@ button.copy-btn.done, button.copy-btn.done:hover:not(:disabled) { background: va
 .conclave button.conclave-del { flex: 0 0 auto; font-size: 12.5px; padding: 5px 12px; color: var(--ink-danger); border-color: color-mix(in srgb, var(--ink-danger) 45%, transparent); background: transparent; }
 .conclave button.conclave-del:hover { background: var(--red-soft); }
 .conclave-find { min-width: 220px; max-width: 100%; }
+/* Pair search: full-width boxed field, same look as the member boxes above. */
+.conclave input.conclave-pairfind { display: block; width: 100%; box-sizing: border-box; margin: 16px 0 0; padding: 11px 14px; font-size: 15px; font-weight: 600; line-height: 1.4; border: 1px solid var(--field); border-radius: 10px; background: var(--panel); }
+.conclave input.conclave-pairfind:hover, .conclave input.conclave-pairfind:focus { background: var(--surface-hover); border-color: var(--field-strong); }
+.conclave input.conclave-pairfind + .conclave-pairs, .conclave input.conclave-pairfind + .muted { margin-top: 12px; }
 .conclave-table { margin-top: 14px; max-height: 460px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
 .conclave-table table { margin: 0; }
 .conclave-table thead th { position: sticky; top: 0; z-index: 1; }

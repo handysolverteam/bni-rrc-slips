@@ -334,12 +334,11 @@ export default function ConclaveForm({
           <>
           <input
             type="search"
-            className="conclave-find"
-            placeholder="Find a pair (type a member name)…"
+            className="conclave-pairfind"
+            placeholder="Search a pair by member name…"
             aria-label="Find a pair"
             value={pairFind}
             onChange={(e) => setPairFind(e.target.value)}
-            style={{ margin: "0 0 12px" }}
           />
           {shownPairs.length === 0 ? (
             <p className="muted">No pair matches “{pairFind}”.</p>
