@@ -17,6 +17,8 @@ type Preview = {
   cellNew: number;
   cellSkipped: number;
   skippedSamples: string[];
+  cellChanged: number;
+  changedSamples: string[];
   issues: string[];
   chapter?: ChapterCheckInfo;
   homeChapter?: string;
@@ -38,9 +40,9 @@ export type PalmsRecord = { filename: string; importedAt: string };
  * Upload for BNI's wide `PALMS Attendance Report` (.xls/.xlsx) — one file
  * covering ~6 months, one cell per member per Wednesday (P A M S L letters).
  * Two-step flow: picking a file only runs the DRY-RUN preview (new vs
- * already-imported cells, unknown header dates) — the explicit **Import**
+ * changed vs already-imported cells, unknown header dates) — the explicit **Import**
  * button starts the upload (choosing a file never imports by itself).
- * Cells that already exist are skipped, never replaced. Slips are never
+ * Cells whose letter changed are updated, identical ones are skipped. Slips are never
  * involved: PALMS and the Slips Audit Report are independent imports.
  *
  * On `/palms` the page passes `hasData` + the current import `record`: the
@@ -129,7 +131,7 @@ export default function PalmsImportPanel({
   }
 
   async function upload() {
-    if (state.kind !== "preview" || !picked || state.preview.cellNew === 0) return;
+    if (state.kind !== "preview" || !picked || state.preview.cellNew + state.preview.cellChanged === 0) return;
     setState({ kind: "busy" });
     try {
       const fd = new FormData();
@@ -145,7 +147,8 @@ export default function PalmsImportPanel({
       }
       const bits = [
         `${data.importedCount} new cell(s)`,
-        data.skippedCount ? `${data.skippedCount} already imported (skipped)` : "",
+        data.updatedCount ? `${data.updatedCount} updated` : "",
+        data.skippedCount ? `${data.skippedCount} unchanged (skipped)` : "",
         `${data.weekCount} week(s)`,
         data.membersAdded ? `${data.membersAdded} member(s) added` : "",
         data.aliasesSaved ? `${data.aliasesSaved} merge(s) remembered` : "",
@@ -227,7 +230,7 @@ export default function PalmsImportPanel({
             {state.kind === "reading" ? <p className="muted">Reading file…</p> : null}
 
             {pv ? (
-              <div className={`preview-card ${pv.cellSkipped > 0 || pv.weeksUnknown.length > 0 ? "warn" : "ok"}`}>
+              <div className={`preview-card ${pv.cellChanged > 0 || pv.weeksUnknown.length > 0 ? "warn" : "ok"}`}>
                 <div className="preview-head">
                   <strong>{pv.filename}</strong>
                   <button
@@ -274,18 +277,18 @@ export default function PalmsImportPanel({
                     })
                   }
                 />
-                {pv.cellNew > 0 ? (
+                {pv.cellNew + pv.cellChanged > 0 ? (
                   <p className="preview-ok">
-                    {pv.cellNew} new cell(s) to import
-                    {pv.cellSkipped > 0 ? `, ${pv.cellSkipped} already imported (will be skipped)` : ""}.
+                    {pv.cellNew} new cell(s), {pv.cellChanged} changed cell(s) to update
+                    {pv.cellSkipped > 0 ? `, ${pv.cellSkipped} unchanged` : ""}.
                   </p>
                 ) : (
-                  <p className="preview-note">All cells already imported — nothing new to import.</p>
+                  <p className="preview-note">All cells already imported and unchanged — nothing to import.</p>
                 )}
-                {pv.cellSkipped > 0 ? (
+                {pv.cellChanged > 0 ? (
                   <p className="preview-warn">
-                    Already imported ({pv.cellSkipped}): {pv.skippedSamples.join("; ")}
-                    {pv.cellSkipped > pv.skippedSamples.length ? ", …" : ""}
+                    Changed ({pv.cellChanged}): {pv.changedSamples.join("; ")}
+                    {pv.cellChanged > pv.changedSamples.length ? ", …" : ""}
                   </p>
                 ) : null}
                 {pv.weeksUnknown.length > 0 ? (
@@ -311,10 +314,10 @@ export default function PalmsImportPanel({
               <button
                 type="button"
                 className="primary btn-block"
-                disabled={state.kind === "busy" || refreshing || pv.cellNew === 0}
+                disabled={state.kind === "busy" || refreshing || pv.cellNew + pv.cellChanged === 0}
                 onClick={upload}
               >
-                {state.kind === "busy" ? "Importing…" : `Import ${pv.cellNew} new cell(s)`}
+                {state.kind === "busy" ? "Importing…" : `Import ${pv.cellNew + pv.cellChanged} cell(s)`}
               </button>
             ) : (
               <button

@@ -205,8 +205,12 @@ export type PalmsImportPlan = {
   cellTotal: number;
   cellNew: number;
   cellSkipped: number;
-  /** Up to 10 `"Name — dd MMM"` entries that already exist. */
+  /** Up to 10 `"Name — dd MMM"` entries that already exist unchanged. */
   skippedSamples: string[];
+  /** Stored cells whose letter differs from the file: the newer file wins. */
+  cellChanged: number;
+  changedSamples: string[];
+  updates: { id: string; letter: string }[];
   /** Parser issues (cells with unknown values) — stored on the batch. */
   issues: string[];
   /** Only the NEW cells (letter -> 0/1 flags); `import_batch_id` is set by the caller. */
@@ -215,7 +219,7 @@ export type PalmsImportPlan = {
 
 const SKIPPED_SAMPLE_CAP = 10;
 
-function flagsFor(letter: string): Omit<PalmsNewCell, "bni_week_id" | "member_name"> {
+export function flagsFor(letter: string): Omit<PalmsNewCell, "bni_week_id" | "member_name"> {
   return {
     present: letter === "P" ? 1 : 0,
     absent: letter === "A" ? 1 : 0,
@@ -229,8 +233,9 @@ function flagsFor(letter: string): Omit<PalmsNewCell, "bni_week_id" | "member_na
 /**
  * Shared by `POST /api/import/palms/preview` and `POST /api/import/palms`:
  * resolve the parsed file's date columns to real weeks, then split its cells
- * into "new" vs "already imported" (skip, never replace — the unique index
- * `(tenant, week, lower(member_name))` enforces it at the DB too).
+ * into "new", "changed" (stored letter differs: BNI corrected it) and
+ * "already imported" (identical: skipped). The unique index
+ * `(tenant, week, lower(member_name))` keeps one row per cell.
  */
 export async function planPalmsImport(
   tenantId: string,
@@ -262,9 +267,9 @@ export async function planPalmsImport(
   const matchedWeekIds = [...new Set(matchedColumns.map((c) => c.weekId))];
 
   const existing = matchedWeekIds.length
-    ? await fetchAllRows<{ bni_week_id: string; member_name: string }>(
+    ? await fetchAllRows<{ id: string; bni_week_id: string; member_name: string; present: number; absent: number; l: number; m: number; s: number }>(
         "member_attendance",
-        "bni_week_id,member_name",
+        "id,bni_week_id,member_name,present,absent,l,m,s",
         {
           eq: [["tenant_id", tenantId]],
           in: [["bni_week_id", matchedWeekIds]],
@@ -272,7 +277,10 @@ export async function planPalmsImport(
         },
       )
     : [];
-  const seen = new Set(existing.map((r) => `${r.bni_week_id}|${r.member_name.toLowerCase()}`));
+  const stored = new Map(existing.map((r) => [`${r.bni_week_id}|${r.member_name.toLowerCase()}`, r]));
+  const seen = new Set<string>(); // cells already handled from this file
+  const updates: { id: string; letter: string }[] = [];
+  const changedSamples: string[] = [];
 
   const rows: PalmsNewCell[] = [];
   const skippedSamples: string[] = [];
@@ -288,7 +296,16 @@ export async function planPalmsImport(
       if (mi === undefined) continue; // date not on the calendar — already warned
       cellTotal++;
       const key = `${matchedColumns[mi].weekId}|${m.name.toLowerCase()}`;
-      if (seen.has(key)) {
+      const old = stored.get(key);
+      if (old && !seen.has(key) && lettersOf(old) !== letter) {
+        seen.add(key);
+        updates.push({ id: old.id, letter });
+        if (changedSamples.length < SKIPPED_SAMPLE_CAP) {
+          changedSamples.push(`${m.name} — ${palmsWeekHeader(matchedColumns[mi].iso)}: ${lettersOf(old)} → ${letter}`);
+        }
+        continue;
+      }
+      if (old || seen.has(key)) {
         cellSkipped++;
         if (skippedSamples.length < SKIPPED_SAMPLE_CAP) {
           skippedSamples.push(`${m.name} — ${matchedColumns[mi].header}`);
@@ -309,6 +326,9 @@ export async function planPalmsImport(
     cellNew,
     cellSkipped,
     skippedSamples,
+    cellChanged: updates.length,
+    changedSamples,
+    updates,
     issues: parsed.issues,
     rows,
   };

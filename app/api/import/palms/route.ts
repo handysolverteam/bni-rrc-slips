@@ -5,7 +5,7 @@ import { clearDistinctCache } from "@/lib/distinct";
 import { loadAliasMap, saveAliases } from "@/lib/member-aliases";
 import { createHomeMembers, findNewHomeNames, homeChapterNameOf, memberKey, parseSkipMembers } from "@/lib/new-members";
 import { parsePalmsWideFile } from "@/lib/palms-import";
-import { planPalmsImport } from "@/lib/palms-view";
+import { flagsFor, planPalmsImport } from "@/lib/palms-view";
 import { clearLatestImportedWeekCache } from "@/lib/report-view";
 import { clearWeekOptionsCache } from "@/lib/server-weeks";
 import { fetchAllRows } from "@/lib/supabase/paged";
@@ -19,12 +19,12 @@ export const maxDuration = 60;
  * Imports BNI's wide `PALMS Attendance Report` (.xls/.xlsx): one file covering
  * ~6 months, one cell per member per Wednesday (`P A M S L` letters).
  *
- * Skip semantics: a cell whose (member, week) row already exists is never
- * replaced — only new rows insert (the unique index
- * `member_attendance_week_member_uq` enforces it at the DB too). One
+ * Re-import semantics: new (member, week) cells insert, cells whose letter
+ * differs from the stored one are updated (the newer report wins), identical
+ * cells are skipped; a blank cell never clears a stored one. One
  * `import_batches` row per uploaded file, `bni_week_id = NULL` (the file spans
- * many weeks); `imported_count` = inserted cells, `skipped_count` = cells that
- * already existed. Unknown header dates are skipped with a warning, never a
+ * many weeks); `imported_count` = inserted + updated cells, `skipped_count` =
+ * unchanged cells. Unknown header dates are skipped with a warning, never a
  * hard error. Slips are never touched — the two imports are independent.
  * New members: names not yet in the Home Chapter are ADDED to it (the `skipMembers`
  * form field lists the ones the user un-ticked — they are not added and their
@@ -75,6 +75,7 @@ export async function POST(request: Request) {
     const weekCount = new Set(plan.matchedColumns.map((c) => c.weekId)).size;
     const summary = {
       importedCount: 0,
+      updatedCount: 0,
       skippedCount: plan.cellSkipped,
       memberCount: plan.memberCount,
       weekCount,
@@ -87,12 +88,12 @@ export async function POST(request: Request) {
       aliasesSaved: savedAliases.saved,
       ...(savedAliases.error ? { warning: `Merges applied for this import but not remembered (${savedAliases.error}). Run supabase/migrations/008_member_aliases.sql.` } : {}),
     };
-    // Every cell already imported — nothing to create (the panel hides the
+    // Every cell already imported and unchanged — nothing to write (the panel hides the
     // Import button in this state anyway).
     // New members change the member lists; new attendance changes the chat data.
     clearDistinctCache();
     clearSlipsSnapshotCache();
-    if (plan.rows.length === 0) return Response.json(summary);
+    if (plan.rows.length === 0 && plan.updates.length === 0) return Response.json(summary);
 
     const supabase = getSupabaseServer();
     const { data: batch } = await supabase
@@ -136,12 +137,28 @@ export async function POST(request: Request) {
       }
     }
 
+    // Corrected letters: one UPDATE per letter, the rows move to this batch.
+    let updated = 0;
+    for (const letter of new Set(plan.updates.map((u) => u.letter))) {
+      const ids = plan.updates.filter((u) => u.letter === letter).map((u) => u.id);
+      for (let i = 0; i < ids.length; i += 200) {
+        const chunk = ids.slice(i, i + 200);
+        const { error } = await supabase
+          .from("member_attendance")
+          .update({ ...flagsFor(letter), import_batch_id: batch?.id ?? null })
+          .eq("tenant_id", tenantId)
+          .in("id", chunk);
+        if (error) return Response.json({ error: error.message }, { status: 500 });
+        updated += chunk.length;
+      }
+    }
+
     const skipped = plan.cellSkipped + raced;
     if (batch?.id) {
       await supabase
         .from("import_batches")
         .update({
-          imported_count: imported,
+          imported_count: imported + updated,
           skipped_count: skipped,
           error_message: JSON.stringify({ errors: plan.issues, skips: plan.skippedSamples }),
         })
@@ -150,7 +167,7 @@ export async function POST(request: Request) {
 
     clearDistinctCache(); // also drops the cached Attendance / dashboard data
     clearSlipsSnapshotCache();
-    return Response.json({ ...summary, importedCount: imported, skippedCount: skipped });
+    return Response.json({ ...summary, importedCount: imported, updatedCount: updated, skippedCount: skipped });
   } catch (e) {
     return Response.json({ error: (e as Error).message }, { status: 500 });
   }

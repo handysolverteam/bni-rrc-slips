@@ -337,6 +337,26 @@ try {
     Array.isArray(j.skippedSamples) && j.skippedSamples.includes("E2E Palm — Sep 02"),
     JSON.stringify(j.skippedSamples?.slice(0, 3)));
 
+  // 4b) a corrected report updates only the changed cell, then back again ----
+  const fixed = await buildWide({
+    from: serialFor(FROM_ISO), to: serialFor(TO_ISO), header: WIDE_HEADER,
+    rows: WIDE_ROWS.map((row) => row.map((v, i) => (i === row.indexOf("A") && row.includes("A") ? "P" : v))),
+  });
+  r = await postPreview(fixed, "e2e-palms-v1.xls");
+  j = await r.json();
+  check("preview of corrected file: 1 changed, 5 unchanged",
+    j.cellNew === 0 && j.cellChanged === 1 && j.cellSkipped === 5 && /A → P/.test(j.changedSamples?.[0] ?? ""),
+    JSON.stringify({ n: j.cellNew, c: j.cellChanged, s: j.cellSkipped, samples: j.changedSamples }));
+  r = await postPalms(fixed, "e2e-palms-v1.xls");
+  j = await r.json();
+  const fixedRows = await e2eRows();
+  check("import of corrected file updates that cell, no duplicates",
+    r.ok && j.updatedCount === 1 && j.importedCount === 0 && fixedRows.length === 6 && fixedRows.every((x) => x.absent === 0),
+    `${r.status} ${JSON.stringify({ u: j.updatedCount, i: j.importedCount, n: fixedRows.length })}`);
+  r = await postPalms(file1, "e2e-palms-v1.xls");
+  j = await r.json();
+  check("original file puts the letter back", r.ok && j.updatedCount === 1, JSON.stringify({ u: j.updatedCount }));
+
   // 5) /palms screen ---------------------------------------------------------
   const pal = await fetchPage("/palms");
   check("/palms renders200", pal.status === 200, String(pal.status));

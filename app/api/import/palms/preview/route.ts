@@ -69,6 +69,8 @@ export async function POST(request: Request) {
       cellNew: plan.cellNew,
       cellSkipped: plan.cellSkipped,
       skippedSamples: plan.skippedSamples,
+      cellChanged: plan.cellChanged,
+      changedSamples: plan.changedSamples,
       issues: plan.issues,
       chapter,
       homeChapter: target.homeName,
